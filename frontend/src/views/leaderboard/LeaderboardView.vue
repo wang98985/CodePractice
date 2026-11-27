@@ -215,6 +215,23 @@ onMounted(() => load(1))
   align-items: center;
   gap: 6px;
   padding: 14px 8px 0;
+  transition: transform var(--motion-base) ease;
+}
+.podium__item:hover {
+  transform: translateY(-3px);
+}
+/* 前三名头像描边：白环 + 名次色环 */
+.podium__item :deep(.user-avatar) {
+  border: 3px solid #fff;
+}
+.podium--1 :deep(.user-avatar) {
+  box-shadow: 0 0 0 3px rgba(247, 201, 72, 0.55), 0 6px 16px rgba(217, 163, 0, 0.3);
+}
+.podium--2 :deep(.user-avatar) {
+  box-shadow: 0 0 0 3px rgba(199, 204, 212, 0.7), 0 6px 14px rgba(143, 149, 159, 0.28);
+}
+.podium--3 :deep(.user-avatar) {
+  box-shadow: 0 0 0 3px rgba(226, 160, 106, 0.6), 0 6px 14px rgba(181, 113, 58, 0.26);
 }
 .podium__name {
   font-weight: 600;
@@ -238,6 +255,8 @@ onMounted(() => load(1))
   font-size: 22px;
   font-weight: 700;
   color: #fff;
+  /* 顶部高光，让台座有立体感（静态，无动效开销） */
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 .podium--1 {
   order: 2;
@@ -245,7 +264,7 @@ onMounted(() => load(1))
 .podium--1 .podium__stand {
   height: 70px;
   background: linear-gradient(180deg, #f7c948, #d9a300);
-  box-shadow: 0 -2px 10px rgba(217, 163, 0, 0.3);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 -2px 10px rgba(217, 163, 0, 0.3);
 }
 .podium--2 {
   order: 1;
@@ -253,6 +272,7 @@ onMounted(() => load(1))
 .podium--2 .podium__stand {
   height: 54px;
   background: linear-gradient(180deg, #d4d9e0, #8f959f);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 .podium--3 {
   order: 3;
@@ -260,6 +280,7 @@ onMounted(() => load(1))
 .podium--3 .podium__stand {
   height: 44px;
   background: linear-gradient(180deg, #e2a06a, #b5713a);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
 }
 @media (max-width: 560px) {
   .podium__name {

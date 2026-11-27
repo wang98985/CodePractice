@@ -275,11 +275,22 @@ function handleCommand(cmd) {
   justify-self: center;
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
+  /* 菜单项多时（管理员 8~10 项）允许横向滚动，避免被容器裁剪 */
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background: #fff;
   border-radius: 980px;
   padding: 5px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
   border: 1px solid rgba(0, 0, 0, 0.04);
+}
+.desk-menu::-webkit-scrollbar {
+  display: none;
 }
 .desk-menu :deep(.el-menu) {
   border-bottom: none;
@@ -288,11 +299,13 @@ function handleCommand(cmd) {
 .desk-menu :deep(.el-menu-item) {
   height: auto;
   line-height: 1;
+  flex: 0 0 auto;
   padding: 8px 18px;
   margin: 0 2px;
   border-radius: 980px;
   border-bottom: none !important;
   color: #86868b;
+  white-space: nowrap;
   transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
 .desk-menu :deep(.el-menu-item:hover) {
@@ -392,6 +405,39 @@ function handleCommand(cmd) {
 }
 .drawer-logout {
   width: 100%;
+}
+
+/* 中等宽度：菜单项紧密压缩，保证 8~10 项仍能一屏容纳 */
+@media (max-width: 1200px) {
+  .desk-menu :deep(.el-menu-item) {
+    padding: 8px 12px;
+    margin: 0 1px;
+  }
+  .nav-cell {
+    font-size: 11px;
+  }
+  .nav-cell .el-icon {
+    font-size: 16px;
+  }
+}
+
+/* 笔记本窄宽：只保留文字，进一步收窄每项占用 */
+@media (max-width: 1024px) {
+  .desk-menu :deep(.el-menu-item) {
+    padding: 9px 10px;
+  }
+  .nav-cell .el-icon {
+    display: none;
+  }
+  .nav-cell {
+    font-size: 12px;
+    gap: 0;
+  }
+  .logo-text,
+  .user-name,
+  .user-role-tag {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {

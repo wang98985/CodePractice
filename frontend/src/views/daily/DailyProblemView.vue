@@ -119,9 +119,20 @@ onMounted(load)
   box-shadow: var(--shadow-1);
   overflow: hidden;
 }
+/* 顶部品牌色短标：给 hero 一点“今日特供”的仪式感（静态装饰） */
+.daily-hero::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30px;
+  width: 64px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--brand-gradient);
+}
 .daily-hero__meta {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   color: var(--c-text-secondary);
   font-size: 13px;
@@ -129,6 +140,14 @@ onMounted(load)
 .daily-hero__date {
   font-weight: 600;
   color: var(--brand-500);
+}
+.daily-hero__weekday {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand-500);
+  font-size: 12px;
+  font-weight: 500;
 }
 .daily-hero__title {
   margin: 10px 0 12px;

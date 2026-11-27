@@ -7,6 +7,7 @@ from rest_framework import mixins, pagination, permissions, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.judge.tasks import _judge, run_submission
@@ -37,6 +38,13 @@ class SubmissionViewSet(
     permission_classes = [permissions.IsAuthenticated]
     filterset_fields = ["problem", "status"]
     ordering_fields = ["created_at"]
+
+    def get_throttles(self):
+        """仅「提交代码」限流，列表/轮询不受影响（轮询频率本就较高）"""
+        if self.action == "create":
+            self.throttle_scope = "submit"
+            return [ScopedRateThrottle()]
+        return super().get_throttles()
 
     def get_queryset(self):
         user = self.request.user

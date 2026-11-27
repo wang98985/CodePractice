@@ -401,6 +401,98 @@ a:hover {
   color: var(--c-text-secondary);
 }
 
+/* ================= 视觉增强层 =================
+   原则：只用 transform / opacity 做动效，不新增持续动画，
+        不使用 blur / backdrop-filter，不影响首屏与滚动性能。
+   ============================================ */
+
+/* 主按钮：hover 时一次扫光（伪元素位移，走 GPU 合成） */
+.el-button--primary:not(.is-text):not(.is-link):not(.is-plain) {
+  position: relative;
+  overflow: hidden;
+}
+.el-button--primary:not(.is-text):not(.is-link):not(.is-plain)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 32%,
+    rgba(255, 255, 255, 0.38) 46%,
+    transparent 60%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.el-button--primary:not(.is-text):not(.is-link):not(.is-plain):hover::after {
+  transform: translateX(130%);
+}
+
+/* 列表卡：hover 一道光带扫过 */
+.list-card {
+  position: relative;
+  overflow: hidden;
+}
+.list-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  transform: translateX(-120%) skewX(-14deg);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.6s ease, opacity var(--motion-fast) ease;
+}
+.list-card.is-link:hover::after {
+  opacity: 1;
+  transform: translateX(320%) skewX(-14deg);
+}
+
+/* 表格行 hover：左侧品牌色细条（inset 阴影，不改变布局） */
+.el-table__body tr:hover > td.el-table__cell:first-child {
+  box-shadow: inset 3px 0 0 var(--brand-500);
+}
+
+/* 输入类控件 hover 时边框加深，聚焦光晕仍由聚焦规则接管 */
+.el-input__wrapper:hover,
+.el-textarea__inner:hover {
+  box-shadow: inset 0 0 0 1px var(--c-border);
+}
+
+/* 卡片网格：入场轻微错峰（仅前 6 个，避免长列表延迟） */
+.card-grid > * {
+  animation: page-fade-in 0.24s ease both;
+}
+.card-grid > *:nth-child(2) {
+  animation-delay: 0.03s;
+}
+.card-grid > *:nth-child(3) {
+  animation-delay: 0.06s;
+}
+.card-grid > *:nth-child(4) {
+  animation-delay: 0.09s;
+}
+.card-grid > *:nth-child(5) {
+  animation-delay: 0.12s;
+}
+.card-grid > *:nth-child(6) {
+  animation-delay: 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-button--primary::after,
+  .list-card::after {
+    transition: none;
+  }
+  .card-grid > * {
+    animation: none;
+  }
+}
+
 /* 页面入场：轻量 opacity + translateY，仅一次关键帧，不触发重排 */
 .main-inner > * {
   animation: page-fade-in var(--motion-base) ease both;

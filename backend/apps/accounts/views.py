@@ -47,6 +47,7 @@ class SendEmailCodeView(APIView):
     """
 
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "verify-code"
 
     def post(self, request):
         email = str(request.data.get("email") or "").strip().lower()
@@ -106,6 +107,7 @@ class RegisterView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = RegisterSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_scope = "register"
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -118,12 +120,15 @@ class RegisterView(generics.CreateAPIView):
 
 class LoginView(TokenObtainPairView):
     serializer_class = RoleTokenObtainPairSerializer
+    throttle_scope = "login"
 
 
 class ResetPasswordView(APIView):
     """忘记密码：校验 QQ 邮箱验证码后重置密码（公开）"""
 
     permission_classes = [permissions.AllowAny]
+    # 与发码共用配额，防止暴力猜码（6 位数字）
+    throttle_scope = "verify-code"
 
     def post(self, request):
         serializer = ResetPasswordSerializer(data=request.data)

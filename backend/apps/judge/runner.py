@@ -12,6 +12,7 @@
 适合教学/内网场景；生产建议 Docker 沙箱。
 """
 import os
+import signal
 import subprocess
 import sys
 import threading
@@ -28,6 +29,59 @@ MAX_STDERR_BYTES = 8 * 1024  # stderr 存储上限 8KB
 MEMORY_SAMPLE_INTERVAL = 0.05  # 50ms
 
 _CREATIONFLAGS = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+
+
+def child_env(workdir):
+    """白名单环境变量。
+
+    关键：不继承父进程环境，避免用户代码读走 DB 密码、SECRET_KEY、AI Key
+    等部署密钥（它们都以环境变量形式存在于 worker 容器中）。
+    """
+    return {
+        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "LANG": "en_US.UTF-8",
+        "LC_ALL": "en_US.UTF-8",
+        "HOME": str(workdir),
+        "TMPDIR": str(workdir),
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+
+
+def make_preexec(memory_limit_kb, cpu_seconds):
+    """POSIX 资源上限（Windows 不支持 rlimit，返回 None）。
+
+    限制 CPU 时间、地址空间、进程数（防 fork 炸弹）、单文件大小与文件描述符，
+    并关闭 core dump。注意：这些是内核级硬限制，超出即被信号终止。
+    """
+    if os.name == "nt":
+        return None
+
+    import resource  # 仅 POSIX 可用
+
+    # 解释器自身要占内存，给 32MB 基线余量；超限仍会被 RSS 采样判定为 MLE
+    mem_bytes = (max(int(memory_limit_kb), 16 * 1024) + 32 * 1024) * 1024
+
+    def _limit():
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
+        resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
+        resource.setrlimit(resource.RLIMIT_NPROC, (32, 32))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (16 * 1024 * 1024, 16 * 1024 * 1024))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (64, 64))
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+
+    return _limit
+
+
+def kill_process_group(proc):
+    """优先整组终止（POSIX 下 start_new_session 后进程组即子进程树）"""
+    if os.name != "nt":
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            return
+        except (ProcessLookupError, PermissionError):
+            pass
+    kill_process_tree(proc.pid)
 
 
 def kill_process_tree(pid):
@@ -108,16 +162,21 @@ def write_source(workdir, language_key, code):
 def compile_check(language_key, source_path):
     """语法/编译预检；解释型语言用 py_compile"""
     lang = get_language(language_key) or get_language("python")
+    # 编译阶段同样隔离环境并限制资源：用户源码由编译器解析，不能让它读到密钥或吃满内存
+    env = child_env(source_path.parent)
+    limits = make_preexec(256 * 1024, 15)
     try:
         if lang.get("compile_cmd"):
             cmd = [part.format(source_path=str(source_path), workdir=str(source_path.parent)) for part in lang["compile_cmd"]]
             proc = subprocess.run(
-                cmd, capture_output=True, timeout=15, creationflags=_CREATIONFLAGS
+                cmd, capture_output=True, timeout=15, creationflags=_CREATIONFLAGS,
+                env=env, preexec_fn=limits,
             )
         elif lang.get("compile_check") == "py_compile":
             proc = subprocess.run(
                 [sys.executable, "-m", "py_compile", str(source_path)],
                 capture_output=True, timeout=15, creationflags=_CREATIONFLAGS,
+                env=env, preexec_fn=limits,
             )
         else:
             return CompileResult(True)
@@ -150,6 +209,9 @@ def run_single_case(language_key, source_path, input_data, time_limit_ms, memory
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         cwd=str(source_path.parent),
+        env=child_env(source_path.parent),
+        preexec_fn=make_preexec(memory_limit_kb, max(int(limit_seconds) + 2, 3)),
+        start_new_session=(os.name != "nt"),
         creationflags=_CREATIONFLAGS,
     )
     sampler = MemorySampler(proc.pid)
@@ -163,7 +225,7 @@ def run_single_case(language_key, source_path, input_data, time_limit_ms, memory
         )
     except subprocess.TimeoutExpired:
         timed_out = True
-        kill_process_tree(proc.pid)
+        kill_process_group(proc)
         try:
             stdout, stderr = proc.communicate(timeout=5)
         except Exception:  # noqa: BLE001

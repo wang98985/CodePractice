@@ -128,6 +128,8 @@ onMounted(async () => {
 <style scoped>
 .summary-card {
   margin-bottom: 20px;
+  border-color: rgba(0, 113, 227, 0.12);
+  background-image: linear-gradient(120deg, rgba(10, 132, 255, 0.06), transparent 55%);
 }
 .summary-main {
   display: flex;
@@ -186,11 +188,15 @@ onMounted(async () => {
 .badge-card.is-unlocked {
   opacity: 1;
   border-color: rgba(0, 113, 227, 0.22);
+  background-image: linear-gradient(135deg, rgba(10, 132, 255, 0.055), transparent 46%);
+  box-shadow: 0 1px 3px rgba(0, 113, 227, 0.08), var(--shadow-1);
 }
 .badge-card.is-unlocked:hover {
   transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 113, 227, 0.14);
 }
 .badge-icon {
+  position: relative;
   width: 52px;
   height: 52px;
   flex: none;
@@ -204,7 +210,15 @@ onMounted(async () => {
 .badge-card.is-unlocked .badge-icon {
   background: var(--brand-gradient);
   color: #fff;
-  box-shadow: 0 4px 10px rgba(0, 113, 227, 0.25);
+  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1), 0 4px 10px rgba(0, 113, 227, 0.25);
+}
+/* 已解锁徽章图标带一圈极淡光环，与未解锁的灰底形成对比 */
+.badge-card.is-unlocked .badge-icon::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 113, 227, 0.16);
 }
 .badge-body {
   flex: 1;

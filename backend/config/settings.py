@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 import os
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -12,6 +13,18 @@ load_dotenv(BASE_DIR / ".env")
 
 SECRET_KEY = os.getenv("SECRET_KEY", "unsafe-secret-key")
 DEBUG = os.getenv("DEBUG", "True").lower() == "true"
+
+# 生产环境禁止使用占位密钥：否则 JWT/会话签名可被伪造
+if not DEBUG and SECRET_KEY in {"unsafe-secret-key", "changeme", ""}:
+    raise ImproperlyConfigured(
+        "生产环境必须在 env 中设置随机 SECRET_KEY（当前为默认占位值）"
+    )
+
+# 生产环境安全响应头（HTTPS 由前置 nginx 终止时同样生效）
+if not DEBUG:
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+    X_FRAME_OPTIONS = "SAMEORIGIN"
 ALLOWED_HOSTS = [
     h.strip() for h in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if h.strip()
 ]
@@ -117,6 +130,20 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ),
+    # 全局限流：登录爆破、验证码刷取、提交刷判题队列
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "120/min",
+        "user": "600/min",
+        "login": "10/min",
+        "register": "5/min",
+        "verify-code": "5/min",
+        "submit": "12/min",
+    },
 }
 
 SIMPLE_JWT = {
