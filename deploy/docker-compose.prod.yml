@@ -99,6 +99,10 @@ services:
     restart: unless-stopped
     ports:
       - "80:80"
+    volumes:
+      # nginx 配置走 bind mount：改完只需 nginx -s reload，不必重建镜像
+      # 注意：不要用 sed -i 改该文件（会换 inode，容器仍挂在旧文件上）
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on: [backend]
     networks: [oj]
 
