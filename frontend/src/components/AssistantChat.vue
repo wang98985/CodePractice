@@ -90,10 +90,12 @@ import {
   streamChat,
 } from '@/api/assistant'
 import { useAssistantStore } from '@/stores/assistant'
+import { useAuthStore } from '@/stores/auth'
 import MarkdownView from '@/components/MarkdownView.vue'
 import EmptyState from '@/components/EmptyState.vue'
 
 const store = useAssistantStore()
+const auth = useAuthStore()
 const sessions = ref([])
 const currentSessionId = ref(null)
 const messages = ref([])
@@ -104,6 +106,8 @@ const messageList = ref(null)
 onMounted(loadSessions)
 
 async function loadSessions() {
+  // 未登录不请求会话列表：否则 401 会触发全局「登出并跳登录」，把游客从公开页面挤走
+  if (!auth.isLoggedIn) return
   try {
     const { data } = await listSessions({ page_size: 50 })
     sessions.value = data.results || data
