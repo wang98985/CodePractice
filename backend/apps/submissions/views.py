@@ -167,7 +167,9 @@ class LeaderboardView(APIView):
 
     @staticmethod
     def _my_rank(queryset, user):
-        """当前用户在总榜中的名次（无提交记录时为 None）。"""
+        """当前用户在总榜中的名次（匿名或未参与时为 None）。"""
+        if not getattr(user, "is_authenticated", False):
+            return None
         mine = Submission.objects.filter(user=user).aggregate(
             solved_count=Count(
                 "problem", filter=Q(status=Verdict.ACCEPTED), distinct=True

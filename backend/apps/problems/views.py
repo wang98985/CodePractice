@@ -265,13 +265,18 @@ class DailyProblemView(APIView):
             return Response({"today": None, "recent": []})
 
         problem = today_record.problem
+        # 匿名访问时不做个人统计，submitted/accepted 恒为 false
+        user = request.user if request.user.is_authenticated else None
         # 不按 created_at 日期过滤：MySQL 时区转换不可靠，改用「是否做过这道题」
-        stats = Submission.objects.filter(
-            user=request.user, problem=problem
-        ).aggregate(
-            submitted=Count("id"),
-            accepted=Count("id", filter=Q(status=Verdict.ACCEPTED)),
-        )
+        if user is not None:
+            stats = Submission.objects.filter(
+                user=user, problem=problem
+            ).aggregate(
+                submitted=Count("id"),
+                accepted=Count("id", filter=Q(status=Verdict.ACCEPTED)),
+            )
+        else:
+            stats = {"submitted": 0, "accepted": 0}
 
         today_data = DailyProblemSerializer(today_record).data
         today_data["submitted"] = stats["submitted"] > 0
@@ -282,13 +287,15 @@ class DailyProblemView(APIView):
             for record in (_get_daily(today - timedelta(days=offset)) for offset in range(1, 7))
             if record is not None
         ]
-        accepted_ids = set(
-            Submission.objects.filter(
-                user=request.user,
-                problem_id__in=[record.problem_id for record in records],
-                status=Verdict.ACCEPTED,
-            ).values_list("problem_id", flat=True)
-        )
+        accepted_ids = set()
+        if user is not None:
+            accepted_ids = set(
+                Submission.objects.filter(
+                    user=user,
+                    problem_id__in=[record.problem_id for record in records],
+                    status=Verdict.ACCEPTED,
+                ).values_list("problem_id", flat=True)
+            )
         recent = []
         for record in records:
             row = DailyProblemSerializer(record).data
