@@ -13,13 +13,16 @@ from rest_framework.filters import SearchFilter
 from rest_framework import generics, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from apps.problems.models import Problem
 from apps.submissions.models import Submission
 from apps.judge.verdicts import Verdict
 from apps.notifications.models import Notification
 
+from .cookies import clear_auth_cookies, set_auth_cookies
 from .models import EmailCode, User
 from .permissions import IsAdminRole, IsSuperAdminRole
 from .serializers import (
@@ -119,8 +122,63 @@ class RegisterView(generics.CreateAPIView):
 
 
 class LoginView(TokenObtainPairView):
+    """登录：令牌只写入 httpOnly Cookie，响应体仅返回用户信息。"""
+
     serializer_class = RoleTokenObtainPairSerializer
     throttle_scope = "login"
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        response = Response({"user": data.get("user")})
+        return set_auth_cookies(response, data["access"], data["refresh"])
+
+
+class CookieTokenRefreshView(TokenRefreshView):
+    """刷新令牌：从 Cookie 读取 refresh，轮换后回写新 Cookie。"""
+
+    def post(self, request, *args, **kwargs):
+        raw_refresh = request.COOKIES.get(
+            settings.JWT_REFRESH_COOKIE_NAME
+        ) or request.data.get("refresh")
+        if not raw_refresh:
+            return clear_auth_cookies(
+                Response(
+                    {"detail": "登录已过期，请重新登录"},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            )
+        serializer = self.get_serializer(data={"refresh": raw_refresh})
+        try:
+            serializer.is_valid(raise_exception=True)
+        except (TokenError, InvalidToken):
+            return clear_auth_cookies(
+                Response(
+                    {"detail": "登录已过期，请重新登录"},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            )
+        data = serializer.validated_data
+        response = Response({"detail": "ok"})
+        return set_auth_cookies(response, data["access"], data.get("refresh") or raw_refresh)
+
+
+class LogoutView(APIView):
+    """退出登录：拉黑 refresh 令牌并清除 Cookie。"""
+
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        raw_refresh = request.COOKIES.get(
+            settings.JWT_REFRESH_COOKIE_NAME
+        ) or request.data.get("refresh")
+        if raw_refresh:
+            try:
+                RefreshToken(raw_refresh).blacklist()
+            except (TokenError, InvalidToken):
+                pass
+        return clear_auth_cookies(Response({"detail": "已退出登录"}))
 
 
 class ResetPasswordView(APIView):

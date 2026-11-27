@@ -60,8 +60,10 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  // 首次进入时用 Cookie 恢复登录态，避免刷新页面被误判为未登录
+  if (!auth.initialized) await auth.bootstrap()
   if (!to.meta.public && !auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }

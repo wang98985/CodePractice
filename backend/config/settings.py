@@ -120,7 +120,7 @@ AUTHENTICATION_BACKENDS = [
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.accounts.authentication.CookieJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
@@ -153,6 +153,14 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# ---- JWT Cookie 鉴权 ----
+# 令牌只存在 httpOnly Cookie 中，前端 JS 无法读取，避免 XSS 窃取。
+# 站点启用 HTTPS 后，在 .env.prod 里加 JWT_COOKIE_SECURE=True 即可开启 Secure。
+JWT_ACCESS_COOKIE_NAME = "oj_access"
+JWT_REFRESH_COOKIE_NAME = "oj_refresh"
+JWT_COOKIE_SECURE = os.getenv("JWT_COOKIE_SECURE", "False").lower() == "true"
+JWT_COOKIE_SAMESITE = "Lax"
 
 # ---- Celery / MQ ----
 # 优先 CELERY_BROKER_URL（开发环境可用 Redis 便携版），未配置时回退 RabbitMQ

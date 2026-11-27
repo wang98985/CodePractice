@@ -1,18 +1,28 @@
+import { refreshApi } from './auth'
 import request from './request'
 
 // SSE 流式聊天（axios 不支持流式读取，使用 fetch + ReadableStream）
 export async function streamChat(payload, handlers = {}, signal = undefined) {
-  const token = localStorage.getItem('access')
   const base = import.meta.env.VITE_API_BASE_URL || '/api'
-  const resp = await fetch(`${base}/assistant/chat/`, {
+  // 令牌在 httpOnly Cookie 中，fetch 需要显式带上凭据
+  const doFetch = () => fetch(`${base}/assistant/chat/`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: token ? `Bearer ${token}` : '',
-    },
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify(payload),
     signal,
   })
+
+  let resp = await doFetch()
+  if (resp.status === 401) {
+    // access 过期：先用 Cookie 里的 refresh 换新，再重试一次
+    try {
+      await refreshApi()
+    } catch {
+      throw new Error('登录已过期，请重新登录')
+    }
+    resp = await doFetch()
+  }
 
   if (!resp.ok || !resp.body) {
     let msg = `HTTP ${resp.status}`
