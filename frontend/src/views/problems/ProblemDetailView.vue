@@ -189,7 +189,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Star, StarFilled } from '@element-plus/icons-vue'
@@ -290,7 +290,10 @@ async function submitPost() {
   }
 }
 
-onMounted(async () => {
+async function load() {
+  loading.value = true
+  clearTimeout(pollTimer)
+  verdict.value = null
   try {
     const { data } = await getProblem(route.params.id)
     problem.value = data
@@ -304,7 +307,11 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(load)
+// 同组件复用时（/problems/1 → /problems/2）重新加载
+watch(() => route.params.id, load)
 
 onBeforeUnmount(() => {
   clearTimeout(pollTimer)

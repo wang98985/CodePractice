@@ -23,18 +23,29 @@ request.interceptors.response.use(
     const auth = useAuthStore()
     const { response, config } = error
 
-    // 401 时用 refresh token 换新并重放原请求
-    if (response?.status === 401 && auth.refreshToken && config && !config._retried) {
-      config._retried = true
-      try {
-        refreshing = refreshing || auth.refresh().finally(() => { refreshing = null })
-        await refreshing
-        config.headers.Authorization = `Bearer ${auth.accessToken}`
-        return request(config)
-      } catch (e) {
+    // 401：令牌失效。登录/注册/刷新等认证接口自身的 401 不触发登出跳转，
+    // 其余接口一律走「刷新 → 重放」或「清除登录态 → 跳登录」，避免页面空白卡住。
+    if (response?.status === 401) {
+      const isAuthUrl = /\/auth\/(login|register|refresh|forgot-password|reset-password|verify)/.test(
+        config?.url || ''
+      )
+      if (!isAuthUrl && config && !config._retried) {
+        config._retried = true
+        if (auth.refreshToken) {
+          try {
+            refreshing = refreshing || auth.refresh().finally(() => { refreshing = null })
+            await refreshing
+            config.headers.Authorization = `Bearer ${auth.accessToken}`
+            return request(config)
+          } catch {
+            /* refresh 失败，落到下方统一登出 */
+          }
+        }
         auth.logout()
-        router.push('/login')
-        return Promise.reject(error)
+        const current = router.currentRoute.value
+        if (current.path !== '/login') {
+          router.push({ path: '/login', query: { redirect: current.fullPath } })
+        }
       }
     }
 

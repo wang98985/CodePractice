@@ -44,7 +44,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -77,6 +77,7 @@ async function load(silent = false) {
 }
 
 onMounted(() => load())
+watch(() => route.params.id, () => load())
 onBeforeUnmount(() => clearTimeout(timer))
 </script>
 

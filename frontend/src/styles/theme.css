@@ -86,12 +86,15 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--c-border-light);
   box-shadow: var(--shadow-1);
+  transition: box-shadow var(--motion-base) ease, transform var(--motion-base) ease,
+    border-color var(--motion-base) ease;
 }
 .el-card.is-never-shadow {
   box-shadow: var(--shadow-1);
 }
 .el-card.is-hover-shadow:hover {
   box-shadow: var(--shadow-2);
+  transform: translateY(-2px);
 }
 .el-card__header {
   font-weight: 600;
@@ -125,17 +128,89 @@
   border-radius: 980px;
   font-weight: 500;
   transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease,
-    color var(--motion-fast) ease;
+    color var(--motion-fast) ease, box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
+}
+.el-button:hover {
+  transform: translateY(-1px);
+}
+.el-button:active {
+  transform: translateY(0);
 }
 .el-button--primary:not(.is-text):not(.is-link):not(.is-plain) {
+  background: var(--brand-gradient);
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgba(0, 113, 227, 0.25);
   --el-button-hover-bg-color: var(--brand-600);
   --el-button-hover-border-color: var(--brand-600);
+  color: #fff;
+}
+.el-button--primary.is-plain {
+  background: var(--brand-50);
+  border-color: var(--brand-200);
+  color: var(--brand-500);
+}
+.el-button--primary.is-plain:hover {
+  background: var(--brand-100);
+  border-color: var(--brand-300);
 }
 
 /* 标签：胶囊形，弱化描边 */
 .el-tag {
   border-radius: 999px;
   font-weight: 500;
+}
+
+/* Tabs：底部细线 + 平滑下划线 */
+.el-tabs__nav-wrap::after {
+  background-color: var(--c-border-light);
+}
+.el-tabs__item {
+  font-weight: 500;
+  transition: color var(--motion-fast) ease;
+}
+.el-tabs__active-bar {
+  background: var(--brand-gradient);
+  height: 2px;
+  border-radius: 2px;
+}
+
+/* 表单控件：圆角 + 聚焦态品牌蓝 */
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: var(--radius-sm);
+  transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+}
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.12);
+  border-color: var(--brand-500);
+}
+
+/* 进度条：品牌渐变 */
+.el-progress-bar__inner {
+  background: var(--brand-gradient);
+}
+
+/* 徽章：品牌色 */
+.el-badge__content {
+  background: #ff3b30;
+  border-color: #fff;
+}
+
+/* 菜单项 hover 态：淡蓝背景胶囊感 */
+.el-menu--horizontal > .el-menu-item {
+  border-radius: 980px;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+.el-menu--horizontal > .el-menu-item:hover {
+  background-color: rgba(0, 113, 227, 0.06);
+}
+.el-menu--horizontal > .el-menu-item.is-active {
+  background-color: rgba(0, 113, 227, 0.08);
+  color: var(--brand-500);
 }
 
 /* 分页：水平居中（本次需求重点）× 圆角页码 */
@@ -288,7 +363,12 @@ a:hover {
 .list-card.is-link {
   cursor: pointer;
   text-decoration: none;
-  transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+  transition: border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, transform var(--motion-fast) ease;
+}
+.list-card.is-link:hover {
+  border-color: rgba(0, 113, 227, 0.35);
+  box-shadow: var(--shadow-2);
+  transform: translateY(-1px);
 }
 .list-card.is-link:active {
   border-color: var(--brand-500);
@@ -319,6 +399,26 @@ a:hover {
 
 .text-muted {
   color: var(--c-text-secondary);
+}
+
+/* 页面入场：轻量 opacity + translateY，仅一次关键帧，不触发重排 */
+.main-inner > * {
+  animation: page-fade-in var(--motion-base) ease both;
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-inner > * {
+    animation: none;
+  }
 }
 
 /* ================= 响应式层 =================

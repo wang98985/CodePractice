@@ -1,7 +1,10 @@
 <template>
   <div class="auth-page">
     <el-card class="auth-card">
-      <h2 class="title">注册账号</h2>
+      <div class="brand-head">
+        <div class="logo-mark">CP</div>
+        <h2 class="title">注册账号</h2>
+      </div>
       <el-form :model="form" label-position="top" @keyup.enter="submit">
         <el-form-item label="昵称">
           <el-input v-model="form.nickname" maxlength="32" placeholder="2-32 个字符的昵称" />
@@ -150,7 +153,11 @@ async function submit() {
   align-items: center;
   justify-content: center;
   padding: 32px 16px;
-  background: radial-gradient(1200px 600px at 50% -10%, #e8f2fd 0%, transparent 60%), #f5f5f7;
+  background-color: #f5f5f7;
+  background-image:
+    radial-gradient(900px 500px at 15% 0%, rgba(0, 113, 227, 0.10), transparent 60%),
+    radial-gradient(700px 420px at 90% 20%, rgba(175, 82, 222, 0.08), transparent 55%),
+    radial-gradient(600px 500px at 50% 120%, rgba(0, 113, 227, 0.06), transparent 60%);
 }
 .auth-card {
   width: min(420px, calc(100vw - 32px));
@@ -158,10 +165,35 @@ async function submit() {
   border: none;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-3);
+  animation: card-in 0.35s ease both;
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.brand-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 4px;
+}
+.logo-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-gradient);
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.32);
+  margin-bottom: 10px;
 }
 .title {
   text-align: center;
-  margin: 8px 0 16px;
+  margin: 0 0 16px;
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.02em;

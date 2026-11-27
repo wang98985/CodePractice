@@ -63,7 +63,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createReply, deleteDiscussion, deleteReply, getDiscussion } from '@/api/discussions'
@@ -161,6 +161,7 @@ async function removeReply(r) {
 }
 
 onMounted(load)
+watch(() => route.params.id, () => load())
 </script>
 
 <style scoped>

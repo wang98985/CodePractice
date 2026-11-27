@@ -106,11 +106,18 @@ onMounted(load)
 
 <style scoped>
 .daily-hero {
+  position: relative;
   padding: 28px 30px;
-  background: var(--c-surface);
+  background-color: var(--c-surface);
+  background-image: radial-gradient(
+    500px 240px at 100% 0%,
+    rgba(0, 113, 227, 0.08),
+    transparent 60%
+  );
   border: 1px solid var(--c-border-light);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
+  overflow: hidden;
 }
 .daily-hero__meta {
   display: flex;

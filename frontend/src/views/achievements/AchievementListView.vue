@@ -11,7 +11,7 @@
         <div class="summary-text">
           <div class="summary-title">已解锁徽章</div>
           <div class="text-muted summary-tip">
-            {{ summary.unlocked === summary.total ? '全部成就已达成，太强了' : '继续刷题，解锁更多徽章' }}
+            {{ summary.total > 0 && summary.unlocked === summary.total ? '全部成就已达成，太强了' : (summary.total > 0 ? '继续刷题，解锁更多徽章' : '暂无成就数据') }}
           </div>
         </div>
       </div>
@@ -202,8 +202,9 @@ onMounted(async () => {
   color: var(--c-text-secondary);
 }
 .badge-card.is-unlocked .badge-icon {
-  background: rgba(0, 113, 227, 0.1);
-  color: var(--brand-500);
+  background: var(--brand-gradient);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(0, 113, 227, 0.25);
 }
 .badge-body {
   flex: 1;

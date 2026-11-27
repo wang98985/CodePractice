@@ -109,7 +109,7 @@ class LeaderboardView(APIView):
     保证分页结果稳定、不出现同位次跳变。
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         queryset = (

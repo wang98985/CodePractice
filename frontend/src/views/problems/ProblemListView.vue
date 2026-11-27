@@ -2,6 +2,23 @@
   <div>
     <PageHeader title="题库" subtitle="挑一道题开始练习，支持关键词、难度与标签筛选" />
 
+    <div class="stats-row">
+      <div class="stat-item">
+        <span class="stat-value">{{ total }}</span>
+        <span class="stat-label">题目总数</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" style="color: var(--brand-500)">{{ solvedIds.size }}</span>
+        <span class="stat-label">已通过</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" style="color: var(--c-text-secondary)">
+          {{ total ? Math.round((solvedIds.size / total) * 100) : 0 }}%
+        </span>
+        <span class="stat-label">完成率</span>
+      </div>
+    </div>
+
     <div class="toolbar">
       <el-input
         v-model="filters.search"
@@ -174,3 +191,47 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+}
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--c-text);
+  line-height: 1.2;
+}
+.stat-label {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--c-text-secondary);
+}
+@media (max-width: 560px) {
+  .stats-row {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .stat-item {
+    padding: 12px 8px;
+  }
+  .stat-value {
+    font-size: 18px;
+  }
+}
+</style>

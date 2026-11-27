@@ -141,7 +141,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
@@ -292,6 +292,7 @@ async function removeItem(row) {
 }
 
 onMounted(load)
+watch(() => route.params.id, () => load())
 </script>
 
 <style scoped>

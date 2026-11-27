@@ -28,6 +28,21 @@
       <span>你还没有提交记录，提交一次代码即可参与排名</span>
     </div>
 
+    <!-- 领奖台（仅首页展示前三名） -->
+    <div v-if="page === 1 && rows.length" class="podium">
+      <div
+        v-for="(row, i) in podiumRows"
+        :key="row.user_id"
+        class="podium__item"
+        :class="`podium--${row.rank}`"
+      >
+        <UserAvatar :name="row.nickname" :size="40" />
+        <div class="podium__name">{{ row.nickname }}</div>
+        <div class="podium__solved">{{ row.solved_count }} 题</div>
+        <div class="podium__stand">{{ row.rank }}</div>
+      </div>
+    </div>
+
     <el-card shadow="never">
       <el-table v-if="!isMobile" v-loading="loading" :data="rows" stripe>
         <el-table-column label="排名" width="90">
@@ -91,7 +106,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getLeaderboard } from '@/api/leaderboard'
 import { useAuthStore } from '@/stores/auth'
@@ -107,6 +122,7 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = ref(20)
 const loading = ref(false)
+const podiumRows = computed(() => rows.value.slice(0, 3))
 
 async function load(p = 1) {
   page.value = p
@@ -183,6 +199,81 @@ onMounted(() => load(1))
   justify-content: center;
   color: var(--c-text-secondary);
   font-size: 14px;
+}
+
+/* 领奖台 */
+.podium {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.podium__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px 0;
+}
+.podium__name {
+  font-weight: 600;
+  font-size: 14px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.podium__solved {
+  font-size: 12px;
+  color: var(--c-text-secondary);
+}
+.podium__stand {
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 10px 10px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #fff;
+}
+.podium--1 {
+  order: 2;
+}
+.podium--1 .podium__stand {
+  height: 70px;
+  background: linear-gradient(180deg, #f7c948, #d9a300);
+  box-shadow: 0 -2px 10px rgba(217, 163, 0, 0.3);
+}
+.podium--2 {
+  order: 1;
+}
+.podium--2 .podium__stand {
+  height: 54px;
+  background: linear-gradient(180deg, #d4d9e0, #8f959f);
+}
+.podium--3 {
+  order: 3;
+}
+.podium--3 .podium__stand {
+  height: 44px;
+  background: linear-gradient(180deg, #e2a06a, #b5713a);
+}
+@media (max-width: 560px) {
+  .podium__name {
+    font-size: 12px;
+  }
+  .podium--1 .podium__stand {
+    height: 56px;
+  }
+  .podium--2 .podium__stand {
+    height: 44px;
+  }
+  .podium--3 .podium__stand {
+    height: 36px;
+  }
 }
 
 .medal {

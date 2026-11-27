@@ -251,9 +251,11 @@ class DailyProblemView(APIView):
       "today": {date, problem, submitted, accepted} | null,
       "recent": [{date, problem, accepted}]   # 最近 6 天（不含今天）
     }
+
+    匿名可访问：未登录时 submitted/accepted 恒为 false。
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [permissions.AllowAny]
 
     def get(self, request):
         today = timezone.localdate()
@@ -437,7 +439,10 @@ class ProblemDiscussionView(APIView):
     - POST /api/problems/{problem_id}/discussions/  body {title, content, is_solution}
     """
 
-    permission_classes = [permissions.IsAuthenticated]
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
 
     def get(self, request, problem_id):
         problem = get_object_or_404(Problem, pk=problem_id, is_public=True)
@@ -471,7 +476,10 @@ class ProblemDiscussionView(APIView):
 class DiscussionDetailView(APIView):
     """讨论详情（含回复）/ 删除"""
 
-    permission_classes = [permissions.IsAuthenticated]
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [permissions.AllowAny()]
+        return [permissions.IsAuthenticated()]
 
     def get_object(self, pk):
         return get_object_or_404(
@@ -483,7 +491,7 @@ class DiscussionDetailView(APIView):
 
     def get(self, request, pk):
         discussion = self.get_object(pk)
-        if not discussion.problem.is_public and not request.user.is_admin_role:
+        if not discussion.problem.is_public and not getattr(request.user, 'is_admin_role', False):
             raise PermissionDenied("无权查看该讨论")
         return Response(DiscussionDetailSerializer(discussion).data)
 
