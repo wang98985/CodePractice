@@ -6,6 +6,13 @@ x-backend-build: &backend-build
   context: ..
   dockerfile: deploy/backend.Dockerfile
 
+# 统一日志策略：json-file 默认不轮转，2G 小盘很快会被写满
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-backend-env: &backend-env
   DB_HOST: mysql
   DB_PORT: "3306"
@@ -20,6 +27,9 @@ services:
     image: mysql:8.0
     container_name: oj-mysql
     restart: unless-stopped
+    # 2G 主机按服务切分内存，避免判题峰值把宿主机打到 OOM
+    mem_limit: 512m
+    logging: *default-logging
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME}
@@ -45,6 +55,8 @@ services:
     image: redis:7-alpine
     container_name: oj-redis
     restart: unless-stopped
+    mem_limit: 128m
+    logging: *default-logging
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
     volumes:
       - redis_data:/data
@@ -60,6 +72,9 @@ services:
     build: *backend-build
     container_name: oj-backend
     restart: unless-stopped
+    # gunicorn 2 worker，预留 384m 足够；超出即重启而不是拖垮整机
+    mem_limit: 384m
+    logging: *default-logging
     env_file: [.env.prod]
     environment: *backend-env
     tmpfs:
@@ -77,8 +92,11 @@ services:
     image: oj-backend:latest
     container_name: oj-worker
     restart: unless-stopped
+    # 判题进程最吃内存，给到 448m；子进程超过 200MB 自动回收，防止单题泄漏累积
+    mem_limit: 448m
+    logging: *default-logging
     # Linux 下用 prefork 池；并发 2，允许两个判题任务并行（与 2 vCPU 匹配）
-    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2", "--max-memory-per-child=200000"]
     env_file: [.env.prod]
     environment: *backend-env
     tmpfs:
@@ -97,6 +115,9 @@ services:
       dockerfile: deploy/frontend.Dockerfile
     container_name: oj-web
     restart: unless-stopped
+    # nginx 静态托管很轻，留 64m 即可
+    mem_limit: 64m
+    logging: *default-logging
     ports:
       - "80:80"
     volumes:

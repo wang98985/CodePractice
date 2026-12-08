@@ -186,7 +186,31 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build 
 - `web` 镜像是「nginx + 静态文件」，静态资源更新必须 `docker commit` 后再 `--force-recreate`，否则新容器仍从旧镜像启动；
 - `deploy/nginx.conf` 通过 bind mount 挂进容器，改完只需 `docker exec oj-web nginx -s reload`，不必重建镜像；但**不要用 `sed -i`**（会换 inode，容器还挂在旧文件上），要原地覆盖：`cat 新配置 > nginx.conf`；
 - 根路径入口在两处保持一致：nginx 的 `location = /` 返回 302 `/saas`，前端路由的空路径也重定向到 `/saas`；用 302 而非 301，便于以后调整首页归属；
-- 验证方式：`curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://<host>/` 应得到 `302 http://<host>/saas`。
+- 验证方式：`curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://<host>/` 应得到 `302 http://<host>/saas`；
+- 各服务已设 `mem_limit`（mysql 512m / redis 128m / backend 384m / worker 448m / web 64m），日志统一 `json-file` 10MB×3 轮转，避免 2G 机器 OOM 或磁盘写满。
+
+### 日常运维命令
+
+在服务器 `deploy/` 目录执行：
+
+```bash
+./deploy.sh up          # 用现有镜像更新容器（不含构建，安全默认）
+./deploy.sh rebuild     # 只重建 backend / worker
+./deploy.sh backup      # 备份 MySQL 到 ../backups，自动保留最近 7 份
+./deploy.sh tag         # 给当前 oj-web / oj-backend 镜像打时间戳 tag
+./deploy.sh rollback 20261208_1530   # 出问题时回滚 web 到该 tag
+```
+
+建议加一条每日备份的定时任务：
+
+```bash
+crontab -e
+# 每天 03:20 备份
+20 3 * * * cd /opt/codepractice/deploy && ./deploy.sh backup >> /var/log/oj-backup.log 2>&1
+```
+
+发布前后推荐固定动作：`./deploy.sh tag` → 替换前端静态资源 → 验证 → 有问题 `./deploy.sh rollback <tag>`。
+
 
 ## 运维命令
 
