@@ -2,6 +2,8 @@
 
 类 LeetCode 的在线判题（OJ）平台。前端 Vue 3，后端 Django 5 + DRF，数据库 MySQL 8，消息队列 Celery 5（Redis / RabbitMQ 二选一），内置 AI 助理（OpenAI 兼容接口，支持 DeepSeek/通义/OpenAI 等）。
 
+对外统一入口是独立的 SaaS 落地页（`/saas`）：根路径访问即进入落地页，已注册用户可从落地页 CTA 直接进入题库。
+
 ## 技术栈
 
 | 层 | 技术 |
@@ -24,18 +26,45 @@
 ## 目录结构
 
 ```
-├── docker-compose.yml        # MySQL + RabbitMQ（有 Docker 时一键启动）
-├── scripts/init_db.sql       # 建库建用户脚本（本机 MySQL 直接执行）
-├── backend/                  # Django 后端
-│   ├── config/               # 工程配置（settings/celery/urls）
-│   ├── apps/accounts/        # 用户/角色/JWT/管理端用户接口
-│   ├── apps/problems/        # 题目/标签/测试用例 + seed_demo 种子数据
-│   ├── apps/submissions/     # 提交记录 + 状态机
-│   ├── apps/judge/           # 判题引擎（runner 沙箱 / 语言注册表 / Celery 任务）
-│   └── apps/assistant/       # AI 助理（SSE 流式 + 会话历史 + 降级）
-└── frontend/                 # Vue 3 前端
-    └── src/                  # 页面/组件/api/store/路由
+├── docker-compose.yml            # MySQL + RabbitMQ（有 Docker 时一键启动）
+├── scripts/init_db.sql           # 建库建用户脚本（本机 MySQL 直接执行）
+├── deploy/                       # 生产部署（2C2G 单机 Docker）
+│   ├── docker-compose.prod.yml   # mysql / redis / backend / worker / web 五个服务
+│   ├── frontend.Dockerfile       # web 镜像：nginx + 静态资源（不在服务器构建）
+│   ├── backend.Dockerfile
+│   ├── nginx.conf                # bind mount 进 web 容器，改完 reload 即生效
+│   ├── deploy.sh                 # 一键部署脚本
+│   └── .env.prod.example         # 生产环境变量模板
+├── backend/                      # Django 后端
+│   ├── config/                   # 工程配置（settings/celery/urls）
+│   ├── apps/accounts/            # 用户/角色/JWT/管理端用户接口
+│   ├── apps/problems/            # 题目/标签/测试用例 + seed_demo 种子数据
+│   ├── apps/submissions/         # 提交记录 + 状态机
+│   ├── apps/judge/               # 判题引擎（runner 沙箱 / 语言注册表 / Celery 任务）
+│   └── apps/assistant/           # AI 助理（SSE 流式 + 会话历史 + 降级）
+└── frontend/                     # Vue 3 前端
+    └── src/
+        ├── views/Saas.vue        # SaaS 落地页（独立整页，不复用主站导航）
+        ├── views/leaderboard/    # 排行榜（前三名卡片 + 榜单表格）
+        ├── layouts/MainLayout.vue # 主站顶部导航 / 布局
+        └── router/index.js       # 路由表（含根路径重定向）
 ```
+
+## 页面与路由
+
+| 路径 | 说明 | 是否需要登录 |
+|---|---|---|
+| `/` | 302 跳转到 `/saas`（nginx 与前端路由两处一致） | 否 |
+| `/saas` | SaaS 落地页，独立整页，不在主站导航中放入口 | 否 |
+| `/problems` | 题库列表 / 题目详情 | 否 |
+| `/leaderboard` | 排行榜（前三名卡片 + 榜单 + 我的排名） | 否 |
+| `/daily` | 每日一题 | 否 |
+| `/login` `/register` `/forgot-password` | 认证相关 | 否 |
+| `/problem-sets` `/favorites` `/submissions` `/achievements` `/profile` | 练习与个人中心 | 是 |
+| `/admin/problems` `/admin/users` | 管理端 | `admin` / `super_admin` |
+| `/admin/admins` `/admin/dashboard` | 管理端 | `super_admin` |
+
+落地页的转化按钮：未登录点主 CTA 跳 `/register`，已登录跳 `/problems`；价格页进阶/团队档走邮件联系，不涉及后端改造。
 
 ## 启动步骤（Windows 本机）
 
@@ -124,7 +153,40 @@ AI_MODEL=deepseek-chat
 4. 「判断质数」提交 $O(n)$ 暴力 → **超时**（卡暴力题）；「区间求和」同理；
 5. 右下角 AI 悬浮窗：带题目上下文提问 → 流式回复；
 6. admin 登录：题目管理（含测试用例抽屉）、用户管理，但无「管理员管理」菜单；
-7. super_admin 登录：仪表盘（统计/状态分布/7 天趋势）、管理员管理、可将用户提权。
+7. super_admin 登录：仪表盘（统计/状态分布/7 天趋势）、管理员管理、可将用户提权；
+8. 直接访问 `http://<host>/` → 自动进入 SaaS 落地页，落地页 CTA、价格、FAQ、页脚链接均可跳转；
+9. 排行榜：前三名卡片（冠军居中金色高亮）、通过率进度条、当前用户行淡蓝高亮、手机端切换为卡片视图。
+
+## 生产部署（2C2G 单机 Docker）
+
+线上地址 `http://101.37.70.252`；域名 `wang98985.online` 待备案通过后再切换 HTTPS。
+
+**铁律：不要在服务器上构建前端。** 2G 内存跑 `vite build` 会 OOM 卡死，构建一律在本地完成，只上传产物。
+
+```powershell
+# 本地构建并打包
+cd frontend
+npm run build
+tar -czf dist_saas.tar.gz -C . dist
+# 上传 dist_saas.tar.gz 到服务器 /root，然后执行：
+```
+
+```bash
+set -e
+rm -rf /tmp/oj_dist && mkdir -p /tmp/oj_dist
+tar xzf /root/dist_saas.tar.gz -C /tmp/oj_dist
+docker cp /tmp/oj_dist/dist/. oj-web:/usr/share/nginx/html/
+docker commit oj-web oj-web:latest
+cd /opt/codepractice/deploy
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --force-recreate web
+```
+
+需要注意的几点：
+
+- `web` 镜像是「nginx + 静态文件」，静态资源更新必须 `docker commit` 后再 `--force-recreate`，否则新容器仍从旧镜像启动；
+- `deploy/nginx.conf` 通过 bind mount 挂进容器，改完只需 `docker exec oj-web nginx -s reload`，不必重建镜像；但**不要用 `sed -i`**（会换 inode，容器还挂在旧文件上），要原地覆盖：`cat 新配置 > nginx.conf`；
+- 根路径入口在两处保持一致：nginx 的 `location = /` 返回 302 `/saas`，前端路由的空路径也重定向到 `/saas`；用 302 而非 301，便于以后调整首页归属；
+- 验证方式：`curl -s -o /dev/null -w '%{http_code} %{redirect_url}' http://<host>/` 应得到 `302 http://<host>/saas`。
 
 ## 运维命令
 
@@ -137,4 +199,5 @@ AI_MODEL=deepseek-chat
 
 - 判题沙箱为同机 subprocess 隔离（超时/内存/输出限制），无 cgroup/namespace 与网络封锁，适合教学与内网场景；生产建议 Docker/Firecracker 沙箱；
 - 内存限制为 psutil 50ms 采样近似值；
-- Django dev server 为单线程，SSE 并发有限；生产部署建议 gunicorn+gevent 或 Daphne，并配置 Nginx 对 `/api/assistant/chat/` 关闭缓冲。
+- Django dev server 为单线程，SSE 并发有限；生产部署建议 gunicorn+gevent 或 Daphne，并配置 Nginx 对 `/api/assistant/chat/` 关闭缓冲；
+- 域名 `wang98985.online` 已在 nginx 中绑定 `server_name`，但 ICP 备案仍在审核，域名解析处于暂停、HTTPS 未启用，目前只能通过 IP 访问。
