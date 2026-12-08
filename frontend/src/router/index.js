@@ -9,11 +9,14 @@ const routes = [
     component: () => import('@/views/auth/ForgotPasswordView.vue'),
     meta: { public: true },
   },
+  // SaaS 落地页：独立整页（不复用主站导航），只作为对外分享/投放入口
+  { path: '/saas', component: () => import('@/views/Saas.vue'), meta: { public: true } },
   {
     path: '/',
     component: () => import('@/layouts/MainLayout.vue'),
     children: [
-      { path: '', redirect: '/problems' },
+      // 根路径直接进入 SaaS 落地页，已登录用户在落地页可通过 CTA 进入题库
+      { path: '', redirect: '/saas' },
       { path: 'problems', component: () => import('@/views/problems/ProblemListView.vue'), meta: { public: true } },
       { path: 'problems/:id', component: () => import('@/views/problems/ProblemDetailView.vue'), meta: { public: true } },
       { path: 'discussions/:id', component: () => import('@/views/discussions/DiscussionDetailView.vue'), meta: { public: true } },

@@ -270,7 +270,7 @@ function handleCommand(cmd) {
   border-bottom: none;
   background: transparent;
 }
-/* 横向菜单：白色大胶囊容器，内部图标+文字纵向排列 */
+/* 横向菜单：白色胶囊容器，所有条目等宽等高，图标在上、文字在下 */
 .desk-menu {
   justify-self: center;
   display: flex;
@@ -285,9 +285,9 @@ function handleCommand(cmd) {
   -ms-overflow-style: none;
   background: #fff;
   border-radius: 980px;
-  padding: 5px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  padding: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 6px 18px rgba(0, 0, 0, 0.03);
 }
 .desk-menu::-webkit-scrollbar {
   display: none;
@@ -297,14 +297,14 @@ function handleCommand(cmd) {
   background: transparent;
 }
 .desk-menu :deep(.el-menu-item) {
-  height: auto;
+  height: 46px;
   line-height: 1;
   flex: 0 0 auto;
-  padding: 8px 18px;
-  margin: 0 2px;
+  padding: 0 14px;
+  margin: 0 1px;
   border-radius: 980px;
   border-bottom: none !important;
-  color: #86868b;
+  color: #6e6e73;
   white-space: nowrap;
   transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
 }
@@ -315,23 +315,30 @@ function handleCommand(cmd) {
 .desk-menu :deep(.el-menu-item.is-active) {
   background: var(--brand-gradient) !important;
   color: #fff !important;
-  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.32) !important;
+  box-shadow: 0 3px 10px rgba(0, 113, 227, 0.26) !important;
 }
 .desk-menu :deep(.el-menu-item.is-active:hover) {
   background: var(--brand-gradient) !important;
   color: #fff !important;
 }
+/* min-width + nowrap：中文标签不再被挤成竖排 */
 .nav-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
+  min-width: 46px;
   font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+.nav-cell > span {
+  white-space: nowrap;
 }
 .nav-cell .el-icon {
-  font-size: 18px;
+  font-size: 17px;
 }
 .user-info {
   display: flex;
