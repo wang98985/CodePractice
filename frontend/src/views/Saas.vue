@@ -4,8 +4,7 @@
     <header class="lp-nav">
       <div class="nav-inner">
         <router-link to="/problems" class="brand" aria-label="CodePractice 首页">
-          <span class="logo-mark">CP</span>
-          <span class="logo-text">CodePractice</span>
+          <BrandLogo :height="24" />
         </router-link>
 
         <nav class="nav-links" aria-label="页面导航">
@@ -318,7 +317,7 @@
     <footer class="lp-footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <span class="logo-mark logo-mark--sm">CP</span>
+          <BrandLogo mark-only :height="26" />
           <div>
             <div class="footer-name">CodePractice</div>
             <div class="footer-desc">在线代码练习评测平台</div>
@@ -353,6 +352,7 @@ import {
   Tickets,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import BrandLogo from '@/components/BrandLogo.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -577,35 +577,6 @@ const faqs = [
 }
 .brand:hover {
   text-decoration: none;
-}
-.logo-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--brand-gradient);
-  color: #fff;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  box-shadow: 0 2px 6px rgba(0, 113, 227, 0.3);
-  transition: transform var(--motion-fast) ease;
-}
-.brand:hover .logo-mark {
-  transform: scale(1.06) rotate(-4deg);
-}
-.logo-mark--sm {
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  font-size: 12px;
-}
-.logo-text {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
 }
 .nav-links {
   display: flex;
@@ -1503,7 +1474,7 @@ const faqs = [
 }
 
 @media (max-width: 560px) {
-  .logo-text {
+  .brand :deep(.brand-logo__word) {
     display: none;
   }
   .hero-title {

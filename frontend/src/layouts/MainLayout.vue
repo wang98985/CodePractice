@@ -8,8 +8,7 @@
           </el-button>
 
           <div class="logo" @click="$router.push('/problems')">
-            <span class="logo-mark">CP</span>
-            <span class="logo-text">CodePractice</span>
+            <BrandLogo :height="24" />
           </div>
         </div>
 
@@ -139,6 +138,7 @@ import { getUnreadCount } from '@/api/notifications'
 import { useAuthStore } from '@/stores/auth'
 import { useAssistantStore } from '@/stores/assistant'
 import AssistantChat from '@/components/AssistantChat.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
 
 const auth = useAuthStore()
@@ -238,33 +238,8 @@ function handleCommand(cmd) {
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
   cursor: pointer;
   white-space: nowrap;
-}
-.logo-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--brand-gradient);
-  color: #fff;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  box-shadow: 0 2px 6px rgba(0, 113, 227, 0.3);
-  transition: transform var(--motion-fast) ease;
-}
-.logo:hover .logo-mark {
-  transform: scale(1.06) rotate(-4deg);
-}
-.logo-text {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--c-text);
 }
 .menu {
   border-bottom: none;
@@ -440,7 +415,7 @@ function handleCommand(cmd) {
     font-size: 12px;
     gap: 0;
   }
-  .logo-text,
+  .logo :deep(.brand-logo__word),
   .user-name,
   .user-role-tag {
     display: none;
@@ -462,7 +437,7 @@ function handleCommand(cmd) {
   .header-left {
     gap: 6px;
   }
-  .logo-text {
+  .logo :deep(.brand-logo__word) {
     display: none;
   }
   .user-name,

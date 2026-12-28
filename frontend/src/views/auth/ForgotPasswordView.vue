@@ -2,7 +2,7 @@
   <div class="auth-page">
     <el-card class="auth-card">
       <div class="brand-head">
-        <div class="logo-mark">CP</div>
+        <BrandLogo class="auth-mark" mark-only :height="44" />
         <h2 class="title">重置密码</h2>
       </div>
       <p class="subtitle">使用 QQ 邮箱接收验证码，验证通过后即可设置新密码</p>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import BrandLogo from '@/components/BrandLogo.vue'
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -165,18 +166,7 @@ async function submit() {
   align-items: center;
   margin-top: 4px;
 }
-.logo-mark {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--brand-gradient);
-  color: #fff;
-  font-weight: 700;
-  font-size: 18px;
-  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.32);
+.auth-mark {
   margin-bottom: 10px;
 }
 .title {
