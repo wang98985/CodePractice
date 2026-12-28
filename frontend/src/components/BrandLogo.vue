@@ -1,5 +1,9 @@
 <template>
-  <span class="brand-logo" :style="{ '--brand-logo-h': height + 'px' }">
+  <span
+    class="brand-logo"
+    :class="{ 'is-collapsible': collapseOnScroll, 'is-collapsed': collapsed }"
+    :style="{ '--brand-logo-h': height + 'px' }"
+  >
     <svg
       class="brand-logo__mark"
       viewBox="0 0 40 40"
@@ -49,17 +53,44 @@
 </template>
 
 <script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
 /**
  * CodePractice 品牌标识
  * 图形 = 题目窗口 + 对勾（左下 45° 切角与对勾短边同角度）
  * 字标 = Space Grotesk 700 矢量轮廓，"Code" 随文字色，"Practice" 用品牌色
  */
-defineProps({
+const props = defineProps({
   // 图形高度（px），字标按 26 : 20 的大写高比例联动
   height: { type: Number, default: 26 },
   // 只显示图形（窄屏、App 图标、登录页等场景）
   markOnly: { type: Boolean, default: false },
   label: { type: String, default: 'CodePractice' },
+  // 滚动后收起字标、只留图形（进场时仍是完整组合）
+  collapseOnScroll: { type: Boolean, default: false },
+})
+
+const collapsed = ref(false)
+let onScroll = null
+
+onMounted(() => {
+  if (!props.collapseOnScroll) return
+  // 捕获阶段监听：既能接住 window 滚动，也能接住内部滚动容器的滚动
+  onScroll = (e) => {
+    const t = e?.target
+    const top =
+      !t || t === document || t === document.documentElement || t === window
+        ? window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0
+        : t.scrollTop || 0
+    const scrolled = top > 0
+    if (scrolled !== collapsed.value) collapsed.value = scrolled
+  }
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true, capture: true })
+})
+
+onBeforeUnmount(() => {
+  if (onScroll) window.removeEventListener('scroll', onScroll, { capture: true })
 })
 </script>
 
@@ -69,7 +100,25 @@ defineProps({
   align-items: flex-start;
   flex: none;
   height: var(--brand-logo-h, 26px);
+  max-width: calc(var(--brand-logo-h, 26px) * 8.389);
+  overflow: hidden;
   color: var(--c-text, #1d1d1f);
+}
+/* 滚动收起：容器宽度跟随字标回收，字母逐个缩进图形 */
+.brand-logo.is-collapsible {
+  transition: max-width 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.brand-logo.is-collapsed {
+  max-width: var(--brand-logo-h, 26px);
+}
+.brand-logo.is-collapsed .brand-logo__word {
+  pointer-events: none;
+}
+.brand-logo.is-collapsed .brand-logo__glyph {
+  opacity: 0;
+  transform: translateX(-16px);
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.32s ease;
+  transition-delay: calc((11 - var(--i)) * 11ms);
 }
 
 /* 图形 */
@@ -108,6 +157,8 @@ defineProps({
 .brand-logo__glyph {
   animation: brand-glyph-in 0.5s cubic-bezier(0.65, 0, 0.35, 1) backwards;
   animation-delay: calc(180ms + var(--i) * 22ms);
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.32s ease;
+  transition-delay: calc(var(--i) * 16ms);
 }
 
 @keyframes brand-check-draw {
@@ -129,14 +180,39 @@ defineProps({
   }
 }
 
-.brand-logo:hover .brand-logo__mark {
+.brand-logo:not(.is-collapsible):hover .brand-logo__mark {
   transform: scale(1.05);
+}
+/* 收起瞬间图形轻微回弹，呼应字母"收进"图形 */
+.brand-logo.is-collapsed .brand-logo__mark {
+  animation: brand-mark-settle 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes brand-mark-settle {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 768px) {
+  .brand-logo__word {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .brand-logo__check,
   .brand-logo__glyph {
     animation: none;
+  }
+  .brand-logo,
+  .brand-logo__glyph {
+    transition: none;
   }
 }
 </style>

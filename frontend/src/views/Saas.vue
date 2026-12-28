@@ -4,7 +4,7 @@
     <header class="lp-nav">
       <div class="nav-inner">
         <router-link to="/problems" class="brand" aria-label="CodePractice 首页">
-          <BrandLogo :height="24" />
+          <BrandLogo :height="24" collapse-on-scroll />
         </router-link>
 
         <nav class="nav-links" aria-label="页面导航">

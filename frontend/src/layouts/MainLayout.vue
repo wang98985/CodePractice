@@ -8,7 +8,7 @@
           </el-button>
 
           <div class="logo" @click="$router.push('/problems')">
-            <BrandLogo :height="24" />
+            <BrandLogo :height="24" collapse-on-scroll />
           </div>
         </div>
 
